@@ -101,18 +101,18 @@ export async function generateMetadata({
 
 function SharedTripSkeleton() {
   return (
-    <div className="min-h-screen bg-[#070b14] px-4 py-6 sm:px-6">
+    <div className="min-h-screen bg-[#FAF9F6] px-4 py-6 sm:px-6">
       <div className="mx-auto max-w-[1440px] space-y-6">
-        <div className="h-16 animate-pulse rounded-2xl border border-white/10 bg-slate-900/60" />
+        <div className="h-16 animate-pulse rounded-2xl border border-[#E6E0D4] bg-[#F3EFE7]" />
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-5">
-            <div className="h-64 animate-pulse rounded-2xl border border-white/10 bg-slate-900/60" />
-            <div className="h-12 animate-pulse rounded-2xl border border-white/10 bg-slate-900/60" />
-            <div className="h-28 animate-pulse rounded-2xl border border-white/10 bg-slate-900/60" />
-            <div className="h-28 animate-pulse rounded-2xl border border-white/10 bg-slate-900/60" />
+            <div className="h-64 animate-pulse rounded-3xl border border-[#E6E0D4] bg-[#F3EFE7]" />
+            <div className="h-12 animate-pulse rounded-2xl border border-[#E6E0D4] bg-[#F3EFE7]" />
+            <div className="h-28 animate-pulse rounded-2xl border border-[#E6E0D4] bg-[#F3EFE7]" />
+            <div className="h-28 animate-pulse rounded-2xl border border-[#E6E0D4] bg-[#F3EFE7]" />
           </div>
           <div className="lg:col-span-7">
-            <div className="h-[460px] animate-pulse rounded-2xl border border-white/10 bg-slate-900/60 lg:h-[calc(100vh-6.5rem)]" />
+            <div className="h-[460px] animate-pulse rounded-3xl border border-[#E6E0D4] bg-[#F3EFE7] lg:h-[calc(100vh-6.5rem)]" />
           </div>
         </div>
       </div>

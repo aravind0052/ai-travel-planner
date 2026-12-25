@@ -20,6 +20,7 @@ const generateRequestSchema = z.object({
     ])
     .optional()
     .default(""),
+  currency: z.enum(["INR", "USD"]).optional().default("INR"),
 });
 
 const activitySchema = z.object({
@@ -127,10 +128,15 @@ export async function POST(request: Request) {
     );
   }
 
-  const { destination, days, budget, interests } = requestResult.data;
+  const { destination, days, budget, interests, currency } = requestResult.data;
   const interestsLine = interests
     ? interests
     : "general sightseeing, local culture, and food";
+
+  const currencyInstructions =
+    currency === "INR"
+      ? `Display ALL monetary values, budget references in the summary, and every activity's estimatedCost in Indian Rupees (INR) using the ₹ symbol with realistic pricing (e.g., "Free", "₹500", "₹800 per person", "₹2,500", "₹5,500/night"). Convert international destination costs realistically into INR.`
+      : `Display ALL monetary values, budget references in the summary, and every activity's estimatedCost in US Dollars (USD) using the $ symbol with realistic pricing (e.g., "Free", "$15", "$45 per person", "$140/night").`;
 
   const prompt = `You are an expert travel planner. Create a complete, realistic, well-paced ${days}-day travel itinerary for ${destination}.
 
@@ -138,6 +144,7 @@ Trip preferences:
 - Destination: ${destination}
 - Duration: ${days} ${days === 1 ? "day" : "days"}
 - Budget: ${budget}
+- Preferred Currency: ${currency}
 - Interests: ${interestsLine}
 
 Requirements:
@@ -146,7 +153,7 @@ Requirements:
    - destination: canonical destination name (string)
    - days: ${days} (integer)
    - budget: "${budget}" (string)
-   - summary: concise 2-3 sentence overview of the trip (string)
+   - summary: concise 2-3 sentence overview of the trip (string), using ${currency === "INR" ? "₹ (INR)" : "$ (USD)"} if mentioning costs
    - itinerary: array of exactly ${days} DayPlan objects numbered 1 to ${days}
 2. Each DayPlan must have:
    - day: integer (1 to ${days})
@@ -156,7 +163,7 @@ Requirements:
    - name: exact real-world name of the place or venue
    - description: helpful 1-2 sentence description with a practical tip
    - time: formatted 12-hour time such as "09:00 AM", "12:30 PM", or "07:00 PM"
-   - estimatedCost: realistic cost estimate tailored to the budget (e.g., "Free", "$15", "$45 per person")
+   - estimatedCost: ${currencyInstructions}
    - type: strictly one of "attraction", "restaurant", "hotel", or "activity"
    - lat: accurate real-world decimal latitude (WGS84, between -90 and 90) for this exact place
    - lng: accurate real-world decimal longitude (WGS84, between -180 and 180) for this exact place

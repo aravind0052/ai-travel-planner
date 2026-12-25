@@ -71,7 +71,7 @@ export default function SavedTripsDrawer({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={onClose}
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-50 bg-[#1A1A1A]/35 backdrop-blur-[2px]"
           />
 
           <motion.aside
@@ -83,31 +83,31 @@ export default function SavedTripsDrawer({
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", stiffness: 320, damping: 32 }}
-            className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-white/10 bg-[#0b1120]/95 shadow-2xl shadow-black/60 backdrop-blur-2xl"
+            className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-[#E6E0D4] bg-[#FAF9F6] shadow-2xl shadow-[#1A1A1A]/15"
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500/25 to-indigo-500/25 text-cyan-300 ring-1 ring-cyan-400/30">
+            <div className="flex items-center justify-between border-b border-[#E6E0D4] bg-white px-5 py-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ECF4F0] text-[#0F4C3A]">
                   <Bookmark className="h-4 w-4" />
                 </div>
                 <div>
-                  <h2 className="text-base font-semibold text-white">
-                    Saved Trips
+                  <h2 className="font-serif text-lg font-bold text-[#1A1A1A]">
+                    Saved Journeys
                   </h2>
-                  <p className="text-xs text-slate-400">
-                    Load past itineraries &amp; chat histories
+                  <p className="text-xs text-[#6E685E]">
+                    Reopen itineraries &amp; chat histories
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={onRetry}
                   disabled={isLoading}
                   title="Refresh saved trips"
-                  className="rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white disabled:opacity-50"
+                  className="rounded-lg p-2 text-[#6E685E] transition hover:bg-[#F3EFE7] hover:text-[#1A1A1A] disabled:opacity-50"
                 >
                   <RefreshCw
                     className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`}
@@ -117,7 +117,7 @@ export default function SavedTripsDrawer({
                   type="button"
                   onClick={onClose}
                   aria-label="Close saved trips"
-                  className="rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white"
+                  className="rounded-lg p-2 text-[#6E685E] transition hover:bg-[#F3EFE7] hover:text-[#1A1A1A]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -131,20 +131,20 @@ export default function SavedTripsDrawer({
                   {[1, 2, 3].map((item) => (
                     <div
                       key={item}
-                      className="h-28 animate-pulse rounded-2xl border border-white/5 bg-white/[0.04]"
+                      className="h-28 animate-pulse rounded-2xl border border-[#E6E0D4] bg-[#F3EFE7]"
                     />
                   ))}
                 </div>
               )}
 
               {!isLoading && error && (
-                <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-200">
-                  <p className="font-medium">Couldn&apos;t load saved trips</p>
-                  <p className="mt-1 text-xs text-rose-200/80">{error}</p>
+                <div className="rounded-2xl border border-[#C45C3E]/30 bg-[#FBEEE9] p-4 text-sm text-[#8F3A22]">
+                  <p className="font-semibold">Couldn&apos;t load saved trips</p>
+                  <p className="mt-1 text-xs opacity-90">{error}</p>
                   <button
                     type="button"
                     onClick={onRetry}
-                    className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-rose-400/40 bg-rose-500/20 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-500/30"
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#C45C3E] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:brightness-105"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
                     Try again
@@ -153,14 +153,14 @@ export default function SavedTripsDrawer({
               )}
 
               {!isLoading && !error && trips.length === 0 && (
-                <div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-white/[0.02] px-6 text-center">
-                  <Bookmark className="mb-3 h-8 w-8 text-slate-600" />
-                  <p className="text-sm font-medium text-slate-200">
+                <div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-[#D8D1C4] bg-white/70 px-6 text-center">
+                  <Bookmark className="mb-3 h-8 w-8 text-[#B5AC9D]" />
+                  <p className="font-serif text-base font-semibold text-[#1A1A1A]">
                     No saved trips yet
                   </p>
-                  <p className="mt-1 text-xs text-slate-400">
-                    Generate an itinerary and hit &ldquo;Save Trip&rdquo; to
-                    store it in MongoDB for later.
+                  <p className="mt-1 text-xs leading-relaxed text-[#6E685E]">
+                    Generate an itinerary and click &ldquo;Save Trip&rdquo; to
+                    keep it here for sharing and future edits.
                   </p>
                 </div>
               )}
@@ -181,10 +181,10 @@ export default function SavedTripsDrawer({
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, x: 40, scale: 0.96 }}
                           transition={{ duration: 0.2 }}
-                          className={`group relative rounded-2xl border p-4 transition ${
+                          className={`group relative rounded-2xl border bg-white p-4 shadow-sm transition ${
                             isActive
-                              ? "border-cyan-400/50 bg-cyan-500/10"
-                              : "border-white/10 bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.06]"
+                              ? "border-[#0F4C3A] ring-1 ring-[#0F4C3A]/15"
+                              : "border-[#E6E0D4] hover:border-[#0F4C3A]/40 hover:shadow-md"
                           }`}
                         >
                           <button
@@ -192,36 +192,36 @@ export default function SavedTripsDrawer({
                             onClick={() => onSelectTrip(trip)}
                             className="w-full pr-9 text-left"
                           >
-                            <div className="flex items-center gap-2 text-xs text-cyan-300">
+                            <div className="flex items-center gap-1.5 text-xs text-[#C45C3E]">
                               <MapPin className="h-3.5 w-3.5" />
-                              <span className="truncate font-medium">
+                              <span className="truncate font-semibold uppercase tracking-wider">
                                 {trip.destination}
                               </span>
                             </div>
 
-                            <h3 className="mt-1 text-sm font-semibold text-white group-hover:text-cyan-100">
+                            <h3 className="mt-1 font-serif text-base font-semibold text-[#1A1A1A] group-hover:text-[#0F4C3A]">
                               {trip.title}
                             </h3>
 
-                            <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
-                              <span className="inline-flex items-center gap-1 rounded-full bg-white/5 px-2 py-0.5">
-                                <Calendar className="h-3 w-3 text-indigo-400" />
+                            <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] font-medium text-[#5C574E]">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#F3EFE7] px-2.5 py-0.5">
+                                <Calendar className="h-3 w-3 text-[#0F4C3A]" />
                                 {trip.days} {trip.days === 1 ? "day" : "days"}
                               </span>
-                              <span className="inline-flex items-center gap-1 rounded-full bg-white/5 px-2 py-0.5">
-                                <Wallet className="h-3 w-3 text-emerald-400" />
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#F3EFE7] px-2.5 py-0.5">
+                                <Wallet className="h-3 w-3 text-[#0F4C3A]" />
                                 {trip.budget}
                               </span>
                               {chatCount > 0 && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-white/5 px-2 py-0.5">
-                                  <MessageSquare className="h-3 w-3 text-cyan-400" />
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[#ECF4F0] px-2.5 py-0.5 text-[#0F4C3A]">
+                                  <MessageSquare className="h-3 w-3" />
                                   {chatCount}
                                 </span>
                               )}
                             </div>
 
                             {trip.createdAt && (
-                              <p className="mt-2 text-[11px] text-slate-500">
+                              <p className="mt-2 text-[11px] text-[#8A8275]">
                                 Saved {formatDate(trip.createdAt)}
                               </p>
                             )}
@@ -232,10 +232,10 @@ export default function SavedTripsDrawer({
                             onClick={() => onDeleteTrip(trip._id)}
                             disabled={isDeleting}
                             aria-label={`Delete ${trip.title}`}
-                            className="absolute right-3 top-3 rounded-lg p-1.5 text-slate-500 transition hover:bg-rose-500/20 hover:text-rose-300 disabled:opacity-50"
+                            className="absolute right-3 top-3 rounded-lg p-1.5 text-[#9A9387] transition hover:bg-[#FBEEE9] hover:text-[#C45C3E] disabled:opacity-50"
                           >
                             {isDeleting ? (
-                              <Loader2 className="h-4 w-4 animate-spin text-rose-300" />
+                              <Loader2 className="h-4 w-4 animate-spin text-[#C45C3E]" />
                             ) : (
                               <Trash2 className="h-4 w-4" />
                             )}

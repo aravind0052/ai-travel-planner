@@ -83,7 +83,7 @@ export default function SharePopover({
     <div ref={containerRef} className="relative">
       <motion.button
         type="button"
-        whileHover={{ scale: isEnabled ? 1.03 : 1 }}
+        whileHover={{ scale: isEnabled ? 1.02 : 1 }}
         whileTap={{ scale: isEnabled ? 0.97 : 1 }}
         onClick={() => {
           if (isEnabled) setIsOpen((prev) => !prev);
@@ -94,13 +94,13 @@ export default function SharePopover({
             ? "Share this itinerary"
             : "Save your trip first to get a shareable link"
         }
-        className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition sm:text-sm ${
+        className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
           isEnabled
-            ? "border-cyan-400/35 bg-cyan-500/15 text-cyan-100 hover:border-cyan-400/60 hover:bg-cyan-500/25"
-            : "cursor-not-allowed border-white/10 bg-white/[0.03] text-slate-500"
+            ? "border-[#E6E0D4] bg-white text-[#1A1A1A] hover:border-[#0F4C3A] hover:text-[#0F4C3A]"
+            : "cursor-not-allowed border-[#E6E0D4] bg-[#F3EFE7]/70 text-[#9A9387]"
         }`}
       >
-        <Share2 className="h-4 w-4" />
+        <Share2 className="h-3.5 w-3.5" />
         <span className="hidden sm:inline">Share</span>
       </motion.button>
 
@@ -113,13 +113,13 @@ export default function SharePopover({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 6, scale: 0.95 }}
             transition={{ duration: 0.16, ease: "easeOut" }}
-            className="absolute right-0 top-[calc(100%+10px)] z-50 w-64 rounded-2xl border border-white/15 bg-[#0d1526]/95 p-2 shadow-2xl shadow-black/60 backdrop-blur-2xl"
+            className="absolute right-0 top-[calc(100%+10px)] z-50 w-64 rounded-2xl border border-[#E6E0D4] bg-white p-2 shadow-2xl shadow-[#1A1A1A]/15"
           >
             <div className="px-2.5 pb-2 pt-1.5">
-              <p className="text-xs font-semibold text-white">
-                Share this trip
+              <p className="font-serif text-sm font-semibold text-[#1A1A1A]">
+                Share this itinerary
               </p>
-              <p className="mt-0.5 truncate text-[11px] text-slate-400">
+              <p className="mt-0.5 truncate text-[11px] text-[#6E685E]">
                 /share/{tripId}
               </p>
             </div>
@@ -129,11 +129,11 @@ export default function SharePopover({
                 type="button"
                 role="menuitem"
                 onClick={() => void handleCopyLink()}
-                className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm font-medium text-slate-100 transition hover:bg-white/10"
+                className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm font-medium text-[#1A1A1A] transition hover:bg-[#FAF9F6]"
               >
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-500/20 text-cyan-300">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#ECF4F0] text-[#0F4C3A]">
                   {justCopied ? (
-                    <Check className="h-4 w-4 text-emerald-300" />
+                    <Check className="h-4 w-4" />
                   ) : (
                     <Copy className="h-4 w-4" />
                   )}
@@ -145,9 +145,9 @@ export default function SharePopover({
                 type="button"
                 role="menuitem"
                 onClick={handleShareWhatsApp}
-                className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm font-medium text-slate-100 transition hover:bg-emerald-500/15"
+                className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm font-medium text-[#1A1A1A] transition hover:bg-[#ECF4F0]"
               >
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-300">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#ECF4F0] text-[#0F4C3A]">
                   <MessageCircle className="h-4 w-4" />
                 </span>
                 <span>Share on WhatsApp</span>

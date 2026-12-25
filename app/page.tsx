@@ -9,14 +9,13 @@ import {
   Compass,
   FileDown,
   Loader2,
-  Map as MapIcon,
-  MessageSquareText,
   Plus,
   Sparkles,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ChatDrawer from "@/components/ChatDrawer";
+import EditorialLanding from "@/components/EditorialLanding";
 import ItineraryPanel from "@/components/ItineraryPanel";
 import MapWrapper from "@/components/MapWrapper";
 import SavedTripsDrawer from "@/components/SavedTripsDrawer";
@@ -26,8 +25,8 @@ import TripGeneratorForm, {
 } from "@/components/TripGeneratorForm";
 import type {
   Activity,
-  ActivityType,
   ChatMessage,
+  CurrencyCode,
   SavedTrip,
   TripPlan,
 } from "@/types/travel";
@@ -39,79 +38,18 @@ interface PhotoLookupResult {
   photographerUrl?: string;
 }
 
-const CATEGORY_PHOTO_TERMS: Record<ActivityType, string> = {
-  attraction: "landmark sightseeing",
-  restaurant: "local food restaurant",
-  hotel: "boutique hotel resort",
-  activity: "travel experience tour",
-};
-
-async function fetchUnsplashPhoto(query: string): Promise<PhotoLookupResult> {
-  try {
-    const response = await fetch(
-      `/api/photos?query=${encodeURIComponent(query)}`,
-    );
-    if (!response.ok) return { url: null };
-    const data = (await response.json()) as PhotoLookupResult;
-    return data?.url ? data : { url: null };
-  } catch {
-    return { url: null };
-  }
-}
-
-async function enrichTripWithPhotos(
-  baseTrip: TripPlan,
-  interests: string[],
-): Promise<TripPlan> {
-  const uniqueTypes = Array.from(
-    new Set(
-      baseTrip.itinerary.flatMap((day) => day.activities.map((a) => a.type)),
-    ),
-  );
-
-  const heroQuery = `${baseTrip.destination} ${interests[0] || "travel"}`;
-
-  const [heroPhoto, ...categoryEntries] = await Promise.all([
-    fetchUnsplashPhoto(heroQuery),
-    ...uniqueTypes.map(async (type) => {
-      const photo = await fetchUnsplashPhoto(
-        `${baseTrip.destination} ${CATEGORY_PHOTO_TERMS[type]}`,
-      );
-      return [type, photo.thumb ?? photo.url ?? undefined] as const;
-    }),
-  ]);
-
-  const categoryPhotoMap = new Map<ActivityType, string>();
-  for (const [type, imageUrl] of categoryEntries) {
-    if (imageUrl) {
-      categoryPhotoMap.set(type, imageUrl);
-    }
-  }
-
-  return {
-    ...baseTrip,
-    ...(heroPhoto.url
-      ? {
-          heroImage: heroPhoto.url,
-          heroCredit: heroPhoto.photographer,
-          heroCreditUrl: heroPhoto.photographerUrl,
-        }
-      : {}),
-    itinerary: baseTrip.itinerary.map((day) => ({
-      ...day,
-      activities: day.activities.map((activity) => {
-        const imageUrl = categoryPhotoMap.get(activity.type);
-        return imageUrl ? { ...activity, imageUrl } : activity;
-      }),
-    })),
-  };
-}
-
 interface ToastState {
   id: number;
   type: "success" | "error";
   message: string;
 }
+
+const DEFAULT_FORM_VALUES: TripFormValues = {
+  destination: "",
+  days: 3,
+  budget: "Moderate",
+  interests: ["Food", "Culture"],
+};
 
 function isSameActivity(a: Activity, b: Activity): boolean {
   return (
@@ -122,6 +60,29 @@ function isSameActivity(a: Activity, b: Activity): boolean {
   );
 }
 
+async function fetchHeroPhoto(
+  baseTrip: TripPlan,
+  interests: string[],
+): Promise<TripPlan> {
+  const heroQuery = `${baseTrip.destination} ${interests[0] || "travel"}`;
+  try {
+    const response = await fetch(
+      `/api/photos?query=${encodeURIComponent(heroQuery)}`,
+    );
+    if (!response.ok) return baseTrip;
+    const data = (await response.json()) as PhotoLookupResult;
+    if (!data?.url) return baseTrip;
+    return {
+      ...baseTrip,
+      heroImage: data.url,
+      heroCredit: data.photographer,
+      heroCreditUrl: data.photographerUrl,
+    };
+  } catch {
+    return baseTrip;
+  }
+}
+
 export default function HomePage() {
   const [trip, setTrip] = useState<TripPlan | null>(null);
   const [savedTripId, setSavedTripId] = useState<string | null>(null);
@@ -129,9 +90,12 @@ export default function HomePage() {
   const [selectedActivity, setSelectedActivity] = useState<Activity | null>(
     null,
   );
-  const [lastFormValues, setLastFormValues] = useState<TripFormValues | null>(
-    null,
-  );
+  const [formValues, setFormValues] =
+    useState<TripFormValues>(DEFAULT_FORM_VALUES);
+  const [formVersion, setFormVersion] = useState(0);
+  const [currency, setCurrency] = useState<CurrencyCode>("INR");
+
+  const [isScrolled, setIsScrolled] = useState(false);
 
   const [isGenerating, setIsGenerating] = useState(false);
   const [generateError, setGenerateError] = useState<string | null>(null);
@@ -152,6 +116,15 @@ export default function HomePage() {
 
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 40);
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   const showToast = useCallback(
     (type: "success" | "error", message: string) => {
@@ -200,10 +173,17 @@ export default function HomePage() {
     void fetchSavedTrips();
   };
 
+  const handlePickPreset = (values: TripFormValues) => {
+    setFormValues(values);
+    setFormVersion((prev) => prev + 1);
+    setGenerateError(null);
+    showToast("success", `Pre-filled ${values.destination} — click Generate Trip!`);
+  };
+
   const handleGenerateTrip = async (values: TripFormValues) => {
     setIsGenerating(true);
     setGenerateError(null);
-    setLastFormValues(values);
+    setFormValues(values);
 
     try {
       const response = await fetch("/api/generate", {
@@ -214,6 +194,7 @@ export default function HomePage() {
           days: values.days,
           budget: values.budget,
           interests: values.interests.join(", "),
+          currency,
         }),
       });
 
@@ -222,11 +203,12 @@ export default function HomePage() {
         throw new Error(data?.error || "Failed to generate itinerary.");
       }
 
-      const baseTrip = data.trip as TripPlan;
-      const enrichedTrip = await enrichTripWithPhotos(
-        baseTrip,
+      // Single hero banner photo lookup (no per-activity calls)
+      const enrichedTrip = await fetchHeroPhoto(
+        data.trip as TripPlan,
         values.interests,
       );
+
       setTrip(enrichedTrip);
       setSavedTripId(null);
       setChatHistory([]);
@@ -234,7 +216,8 @@ export default function HomePage() {
       setSelectedActivity(null);
       setActiveDay(enrichedTrip.itinerary[0]?.day ?? 1);
       setShowCompactForm(false);
-      showToast("success", `Your ${enrichedTrip.destination} trip is ready!`);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      showToast("success", `Your ${enrichedTrip.destination} itinerary is ready.`);
     } catch (error) {
       const message =
         error instanceof Error
@@ -279,7 +262,7 @@ export default function HomePage() {
         created,
         ...prev.filter((item) => item._id !== created._id),
       ]);
-      showToast("success", "Trip saved to MongoDB!");
+      showToast("success", "Trip saved to your library.");
     } catch (error) {
       showToast(
         "error",
@@ -305,12 +288,22 @@ export default function HomePage() {
     setTrip(tripData);
     setSavedTripId(saved._id);
     setChatHistory(saved.chatHistory ?? []);
+    // Sync currency display to match the loaded trip's stored prices
+    const costSample = saved.itinerary
+      .flatMap((d) => d.activities.map((a) => a.estimatedCost))
+      .join(" ");
+    if (/₹|INR/i.test(costSample)) {
+      setCurrency("INR");
+    } else if (/\$|USD/i.test(costSample)) {
+      setCurrency("USD");
+    }
     setChatError(null);
     setSelectedActivity(null);
     setActiveDay(saved.itinerary[0]?.day ?? 1);
     setShowCompactForm(false);
     setGenerateError(null);
     setIsSavedOpen(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
     showToast("success", `Loaded "${saved.title}"`);
   };
 
@@ -329,7 +322,7 @@ export default function HomePage() {
       if (savedTripId === id) {
         setSavedTripId(null);
       }
-      showToast("success", "Trip deleted.");
+      showToast("success", "Trip removed.");
     } catch (error) {
       showToast(
         "error",
@@ -368,6 +361,7 @@ export default function HomePage() {
           message,
           history: previousHistory,
           trip,
+          currency,
         }),
       });
 
@@ -417,25 +411,18 @@ export default function HomePage() {
     }
   };
 
-  return (
-    <div className="relative min-h-screen overflow-x-clip bg-[#070b14] text-slate-100">
-      {/* Ambient background gradients */}
-      <div className="no-print pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -top-40 left-1/4 h-[520px] w-[520px] rounded-full bg-cyan-500/12 blur-[120px]" />
-        <div className="absolute -right-24 top-1/3 h-[480px] w-[480px] rounded-full bg-indigo-500/12 blur-[120px]" />
-        <div className="absolute -bottom-40 left-1/3 h-[460px] w-[460px] rounded-full bg-blue-600/10 blur-[120px]" />
-        <div
-          className="absolute inset-0 opacity-[0.03]"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 1px 1px, #ffffff 1px, transparent 0)",
-            backgroundSize: "32px 32px",
-          }}
-        />
-      </div>
+  const isTransparentNav = !trip && !isScrolled;
 
-      {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#070b14]/75 backdrop-blur-xl">
+  return (
+    <div className="min-h-screen bg-[#FAF9F6] text-[#1A1A1A]">
+      {/* Transparent-to-Solid Editorial Sticky Navigation Bar */}
+      <header
+        className={`fixed inset-x-0 top-0 z-30 transition-all duration-300 ${
+          isTransparentNav
+            ? "border-b border-transparent bg-transparent"
+            : "border-b border-[#E6E0D4] bg-[#FAF9F6]/95 shadow-sm shadow-[#1A1A1A]/5 backdrop-blur-xl"
+        }`}
+      >
         <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
           <button
             type="button"
@@ -447,21 +434,34 @@ export default function HomePage() {
                 setChatHistory([]);
                 setShowCompactForm(false);
                 setGenerateError(null);
+                window.scrollTo({ top: 0, behavior: "smooth" });
               }
             }}
             className="flex items-center gap-2.5 text-left"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 via-blue-500 to-indigo-500 text-white shadow-lg shadow-cyan-500/25">
-              <Compass className="h-5 w-5" />
+            <div
+              className={`flex h-9 w-9 items-center justify-center rounded-full transition ${
+                isTransparentNav
+                  ? "bg-white/20 text-white backdrop-blur-md ring-1 ring-white/30"
+                  : "bg-[#0F4C3A] text-white"
+              }`}
+            >
+              <Compass className="h-4.5 w-4.5" />
             </div>
-            <div>
-              <span className="text-lg font-bold tracking-tight text-white">
-                Wander
-                <span className="bg-gradient-to-r from-cyan-400 to-indigo-400 bg-clip-text text-transparent">
-                  AI
-                </span>
+            <span
+              className={`font-serif text-xl font-bold tracking-tight transition ${
+                isTransparentNav ? "text-white" : "text-[#1A1A1A]"
+              }`}
+            >
+              Wander
+              <span
+                className={
+                  isTransparentNav ? "text-[#F4C4B3]" : "text-[#C45C3E]"
+                }
+              >
+                AI
               </span>
-            </div>
+            </span>
           </button>
 
           <div className="flex items-center gap-2">
@@ -470,13 +470,13 @@ export default function HomePage() {
                 type="button"
                 initial={{ opacity: 0, scale: 0.92 }}
                 animate={{ opacity: 1, scale: 1 }}
-                whileHover={{ scale: 1.03 }}
+                whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.97 }}
                 onClick={() => setShowCompactForm((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-white/25 hover:bg-white/[0.1] sm:text-sm"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#E6E0D4] bg-white px-3.5 py-2 text-xs font-semibold text-[#1A1A1A] transition hover:border-[#0F4C3A] hover:text-[#0F4C3A] sm:text-sm"
               >
                 <Plus
-                  className={`h-4 w-4 transition-transform ${
+                  className={`h-3.5 w-3.5 transition-transform ${
                     showCompactForm ? "rotate-45" : ""
                   }`}
                 />
@@ -486,12 +486,16 @@ export default function HomePage() {
 
             <motion.button
               type="button"
-              whileHover={{ scale: 1.03 }}
+              whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.97 }}
               onClick={handleOpenSavedTrips}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-white/25 hover:bg-white/[0.1] sm:text-sm"
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
+                isTransparentNav
+                  ? "border-white/30 bg-black/25 text-white backdrop-blur-md hover:bg-black/40"
+                  : "border-[#E6E0D4] bg-white text-[#1A1A1A] hover:border-[#0F4C3A] hover:text-[#0F4C3A]"
+              }`}
             >
-              <Bookmark className="h-4 w-4 text-cyan-300" />
+              <Bookmark className="h-3.5 w-3.5" />
               <span>Saved Trips</span>
             </motion.button>
 
@@ -503,29 +507,29 @@ export default function HomePage() {
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.9 }}
-                  whileHover={{ scale: savedTripId || isSaving ? 1 : 1.03 }}
+                  whileHover={{ scale: savedTripId || isSaving ? 1 : 1.02 }}
                   whileTap={{ scale: savedTripId || isSaving ? 1 : 0.97 }}
                   onClick={handleSaveTrip}
                   disabled={isSaving || Boolean(savedTripId)}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm ${
                     savedTripId
-                      ? "border border-emerald-400/40 bg-emerald-500/15 text-emerald-200"
-                      : "bg-gradient-to-r from-cyan-500 to-indigo-500 text-white shadow-md shadow-cyan-500/20 hover:brightness-110 disabled:opacity-70"
+                      ? "border border-[#0F4C3A]/30 bg-[#ECF4F0] text-[#0F4C3A]"
+                      : "bg-[#0F4C3A] text-white shadow-sm hover:bg-[#14614A] disabled:opacity-70"
                   }`}
                 >
                   {isSaving ? (
                     <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       <span>Saving...</span>
                     </>
                   ) : savedTripId ? (
                     <>
-                      <BookmarkCheck className="h-4 w-4" />
+                      <BookmarkCheck className="h-3.5 w-3.5" />
                       <span>Saved</span>
                     </>
                   ) : (
                     <>
-                      <Sparkles className="h-4 w-4" />
+                      <Sparkles className="h-3.5 w-3.5" />
                       <span>Save Trip</span>
                     </>
                   )}
@@ -541,13 +545,13 @@ export default function HomePage() {
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.9 }}
-                  whileHover={{ scale: 1.03 }}
+                  whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.97 }}
                   onClick={() => window.print()}
                   title="Download itinerary as PDF"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-white/25 hover:bg-white/[0.1] sm:text-sm"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#E6E0D4] bg-white px-3.5 py-2 text-xs font-semibold text-[#1A1A1A] transition hover:border-[#0F4C3A] hover:text-[#0F4C3A] sm:text-sm"
                 >
-                  <FileDown className="h-4 w-4 text-emerald-300" />
+                  <FileDown className="h-3.5 w-3.5 text-[#0F4C3A]" />
                   <span className="hidden md:inline">Download PDF</span>
                 </motion.button>
               )}
@@ -577,119 +581,58 @@ export default function HomePage() {
       </header>
 
       {/* Main Content */}
-      <main className="relative z-10 mx-auto max-w-[1440px] px-4 pb-24 pt-6 sm:px-6 print:max-w-none print:p-0">
+      <main className="print:p-0">
         <AnimatePresence mode="wait">
           {!trip ? (
-            <motion.section
-              key="hero-view"
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20, scale: 0.98 }}
-              transition={{ duration: 0.35, ease: "easeOut" }}
-              className="mx-auto flex max-w-3xl flex-col items-center py-8 sm:py-14"
+            <motion.div
+              key="editorial-landing"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.3 }}
             >
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.05 }}
-                className="mb-5 inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3.5 py-1.5 text-xs font-semibold text-cyan-200 backdrop-blur-md"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                Powered by Gemini AI &amp; OpenStreetMap
-              </motion.div>
-
-              <motion.h1
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1 }}
-                className="text-center text-4xl font-bold tracking-tight text-white sm:text-5xl md:text-6xl"
-              >
-                Plan your next journey in{" "}
-                <span className="bg-gradient-to-r from-cyan-400 via-blue-400 to-indigo-400 bg-clip-text text-transparent">
-                  seconds
-                </span>
-              </motion.h1>
-
-              <motion.p
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.16 }}
-                className="mt-4 max-w-xl text-center text-base leading-relaxed text-slate-400 sm:text-lg"
-              >
-                Generate tailored day-by-day itineraries with pinned live map
-                routes, budget estimates, and an AI travel assistant that knows
-                your plan.
-              </motion.p>
-
-              <motion.div
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.22 }}
-                className="mt-8 w-full"
-              >
-                <TripGeneratorForm
-                  variant="hero"
-                  isGenerating={isGenerating}
-                  onGenerate={handleGenerateTrip}
-                  initialValues={lastFormValues ?? undefined}
-                />
-
-                {generateError && (
-                  <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-                    <AlertCircle className="h-4 w-4 shrink-0 text-rose-300" />
-                    <span>{generateError}</span>
-                  </div>
-                )}
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.32 }}
-                className="mt-8 flex flex-wrap items-center justify-center gap-3 text-xs text-slate-400"
-              >
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5">
-                  <MapIcon className="h-3.5 w-3.5 text-cyan-400" />
-                  Interactive Leaflet routes
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5">
-                  <MessageSquareText className="h-3.5 w-3.5 text-indigo-400" />
-                  Context-aware AI chat
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5">
-                  <Bookmark className="h-3.5 w-3.5 text-emerald-400" />
-                  Save trips &amp; chat history
-                </span>
-              </motion.div>
-            </motion.section>
+              <EditorialLanding
+                isGenerating={isGenerating}
+                generateError={generateError}
+                formValues={formValues}
+                formVersion={formVersion}
+                currency={currency}
+                onCurrencyChange={setCurrency}
+                onGenerate={handleGenerateTrip}
+                onPickPreset={handlePickPreset}
+              />
+            </motion.div>
           ) : (
             <motion.section
               key="workspace-view"
-              initial={{ opacity: 0, y: 18 }}
+              initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 12 }}
               transition={{ duration: 0.35, ease: "easeOut" }}
-              className="space-y-5"
+              className="mx-auto max-w-[1440px] space-y-5 px-4 pb-24 pt-22 sm:px-6 print:max-w-none print:p-0"
             >
               {/* Collapsible Compact Generator Bar */}
               <AnimatePresence initial={false}>
                 {showCompactForm && (
                   <motion.div
-                    initial={{ opacity: 0, y: -12, scale: 0.98 }}
+                    initial={{ opacity: 0, y: -10, scale: 0.99 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -10, scale: 0.98 }}
+                    exit={{ opacity: 0, y: -8, scale: 0.99 }}
                     transition={{ duration: 0.22 }}
                     className="no-print"
                   >
                     <TripGeneratorForm
+                      key={`compact-${formVersion}`}
                       variant="compact"
                       isGenerating={isGenerating}
                       onGenerate={handleGenerateTrip}
-                      initialValues={lastFormValues ?? undefined}
+                      initialValues={formValues}
+                      currency={currency}
+                      onCurrencyChange={setCurrency}
                     />
                     {generateError && (
-                      <div className="mt-3 flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-sm text-rose-200">
-                        <AlertCircle className="h-4 w-4 shrink-0 text-rose-300" />
+                      <div className="mt-3 flex items-center gap-2 rounded-2xl border border-[#C45C3E]/30 bg-[#FBEEE9] px-4 py-2.5 text-sm font-medium text-[#8F3A22]">
+                        <AlertCircle className="h-4 w-4 shrink-0 text-[#C45C3E]" />
                         <span>{generateError}</span>
                       </div>
                     )}
@@ -697,9 +640,8 @@ export default function HomePage() {
                 )}
               </AnimatePresence>
 
-              {/* Split-Screen Workspace */}
+              {/* Split-Screen Editorial Workspace */}
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start print:block">
-                {/* Left Panel: Interactive Itinerary Timeline */}
                 <div className="lg:col-span-5 print:w-full">
                   <ItineraryPanel
                     trip={trip}
@@ -707,12 +649,12 @@ export default function HomePage() {
                     onChangeDay={setActiveDay}
                     selectedActivity={selectedActivity}
                     onSelectActivity={handleSelectActivity}
+                    currency={currency}
                   />
                 </div>
 
-                {/* Right Panel: Sticky Live Map */}
-                <div className="no-print lg:col-span-7 lg:sticky lg:top-20">
-                  <div className="relative isolate h-[460px] w-full overflow-hidden rounded-2xl border border-white/10 bg-slate-900/60 p-1.5 shadow-2xl shadow-black/40 backdrop-blur-xl lg:h-[calc(100vh-6.5rem)]">
+                <div className="no-print lg:col-span-7 lg:sticky lg:top-22">
+                  <div className="relative isolate h-[460px] w-full overflow-hidden rounded-3xl border border-[#E6E0D4] bg-white p-1.5 shadow-lg shadow-[#1A1A1A]/8 lg:h-[calc(100vh-7rem)]">
                     <MapWrapper
                       trip={trip}
                       selectedActivity={selectedActivity}
@@ -752,7 +694,7 @@ export default function HomePage() {
         onSendMessage={handleSendChatMessage}
       />
 
-      {/* Toast Notification */}
+      {/* Editorial Toast Notification */}
       <AnimatePresence>
         {toast && (
           <motion.div
@@ -762,23 +704,23 @@ export default function HomePage() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.96 }}
             transition={{ duration: 0.2 }}
-            className={`fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2.5 rounded-full border px-4 py-2.5 text-sm font-medium shadow-2xl backdrop-blur-xl ${
+            className={`fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2.5 rounded-full border px-4 py-2.5 text-sm font-medium shadow-xl ${
               toast.type === "success"
-                ? "border-emerald-400/40 bg-emerald-950/85 text-emerald-100"
-                : "border-rose-400/40 bg-rose-950/85 text-rose-100"
+                ? "border-[#0F4C3A]/20 bg-[#0F4C3A] text-white"
+                : "border-[#C45C3E]/30 bg-[#C45C3E] text-white"
             }`}
           >
             {toast.type === "success" ? (
-              <CheckCircle2 className="h-4 w-4 text-emerald-300" />
+              <CheckCircle2 className="h-4 w-4 text-white/90" />
             ) : (
-              <AlertCircle className="h-4 w-4 text-rose-300" />
+              <AlertCircle className="h-4 w-4 text-white/90" />
             )}
             <span>{toast.message}</span>
             <button
               type="button"
               onClick={() => setToast(null)}
               aria-label="Dismiss notification"
-              className="ml-1 rounded-full p-0.5 text-white/60 transition hover:bg-white/10 hover:text-white"
+              className="ml-1 rounded-full p-0.5 text-white/75 transition hover:bg-white/15 hover:text-white"
             >
               <X className="h-3.5 w-3.5" />
             </button>

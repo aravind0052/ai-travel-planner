@@ -249,7 +249,7 @@ export default function DestinationAutocomplete({
         />
 
         {isLoading && (
-          <Loader2 className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-cyan-400" />
+          <Loader2 className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#0F4C3A]" />
         )}
       </div>
 
@@ -262,7 +262,7 @@ export default function DestinationAutocomplete({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.98 }}
             transition={{ duration: 0.16, ease: "easeOut" }}
-            className="absolute left-0 right-0 top-[calc(100%+6px)] z-30 max-h-64 overflow-y-auto rounded-xl border border-white/15 bg-[#0d1526]/95 p-1.5 shadow-2xl shadow-black/60 backdrop-blur-2xl"
+            className="absolute left-0 right-0 top-[calc(100%+8px)] z-40 max-h-64 overflow-y-auto rounded-2xl border border-[#E6E0D4] bg-white p-1.5 shadow-2xl shadow-[#1A1A1A]/12"
           >
             {suggestions.map((suggestion, index) => {
               const isHighlighted = index === activeIndex;
@@ -280,15 +280,15 @@ export default function DestinationAutocomplete({
                       e.preventDefault();
                       handleSelect(suggestion);
                     }}
-                    className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left transition ${
+                    className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition ${
                       isHighlighted
-                        ? "bg-cyan-500/20 text-white"
-                        : "text-slate-200 hover:bg-white/[0.06]"
+                        ? "bg-[#ECF4F0] text-[#0F4C3A]"
+                        : "text-[#1A1A1A] hover:bg-[#F5F2EB]"
                     }`}
                   >
                     <MapPin
                       className={`h-4 w-4 shrink-0 ${
-                        isHighlighted ? "text-cyan-300" : "text-slate-400"
+                        isHighlighted ? "text-[#0F4C3A]" : "text-[#8A8275]"
                       }`}
                     />
                     <div className="min-w-0 flex-1">
@@ -296,7 +296,7 @@ export default function DestinationAutocomplete({
                         {suggestion.primary}
                       </p>
                       {suggestion.secondary && (
-                        <p className="truncate text-xs text-slate-400">
+                        <p className="truncate text-xs text-[#6E685E]">
                           {suggestion.secondary}
                         </p>
                       )}

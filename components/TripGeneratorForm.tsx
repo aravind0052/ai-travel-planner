@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import {
+  ArrowRight,
   Calendar,
   Loader2,
   MapPin,
@@ -9,6 +10,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import type { CurrencyCode } from "@/types/travel";
 import DestinationAutocomplete from "./DestinationAutocomplete";
 
 export interface TripFormValues {
@@ -23,6 +25,45 @@ interface TripGeneratorFormProps {
   isGenerating: boolean;
   onGenerate: (values: TripFormValues) => Promise<void> | void;
   initialValues?: Partial<TripFormValues>;
+  currency: CurrencyCode;
+  onCurrencyChange: (currency: CurrencyCode) => void;
+}
+
+function CurrencyToggle({
+  currency,
+  onChange,
+  disabled,
+}: {
+  currency: CurrencyCode;
+  onChange: (currency: CurrencyCode) => void;
+  disabled: boolean;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Preferred currency"
+      className="inline-flex shrink-0 items-center rounded-full border border-[#E6E0D4] bg-[#F3EFE7] p-0.5"
+    >
+      {(["INR", "USD"] as CurrencyCode[]).map((code) => {
+        const active = currency === code;
+        return (
+          <button
+            key={code}
+            type="button"
+            disabled={disabled}
+            onClick={() => onChange(code)}
+            className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+              active
+                ? "bg-[#0F4C3A] text-white shadow-sm"
+                : "text-[#5C574E] hover:text-[#1A1A1A]"
+            }`}
+          >
+            {code === "INR" ? "₹ INR" : "$ USD"}
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 const BUDGET_PRESETS = ["Budget", "Moderate", "Luxury"];
@@ -34,16 +75,8 @@ const INTEREST_OPTIONS = [
   "Adventure",
   "Beaches",
   "Culture",
+  "Mountains",
   "Art",
-  "Nightlife",
-];
-
-const QUICK_DESTINATIONS = [
-  "Tokyo, Japan",
-  "Amalfi Coast, Italy",
-  "Kyoto, Japan",
-  "Goa, India",
-  "Reykjavik, Iceland",
 ];
 
 export default function TripGeneratorForm({
@@ -51,6 +84,8 @@ export default function TripGeneratorForm({
   isGenerating,
   onGenerate,
   initialValues,
+  currency,
+  onCurrencyChange,
 }: TripGeneratorFormProps) {
   const [destination, setDestination] = useState(
     initialValues?.destination ?? "",
@@ -97,44 +132,44 @@ export default function TripGeneratorForm({
     return (
       <form
         onSubmit={handleSubmit}
-        className="relative z-20 rounded-2xl border border-white/10 bg-slate-900/65 p-4 shadow-xl shadow-black/25 backdrop-blur-xl"
+        className="relative z-20 rounded-2xl border border-[#E6E0D4] bg-white p-4 shadow-sm sm:p-5"
       >
         <div className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-end">
           <div className="md:col-span-4">
             <label
               htmlFor="compact-destination"
-              className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-slate-300"
+              className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#5C574E]"
             >
-              <MapPin className="h-3.5 w-3.5 text-cyan-400" />
+              <MapPin className="h-3.5 w-3.5 text-[#0F4C3A]" />
               Destination
             </label>
             <DestinationAutocomplete
               id="compact-destination"
               value={destination}
               onChange={setDestination}
-              placeholder="e.g. Barcelona, Spain"
+              placeholder="Where to next?"
               disabled={isGenerating}
-              inputClassName="w-full rounded-xl border border-white/10 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none transition focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20 disabled:opacity-60"
+              inputClassName="w-full rounded-xl border border-[#E6E0D4] bg-[#FAF9F6] px-3.5 py-2.5 text-sm font-medium text-[#1A1A1A] placeholder:text-[#9A9387] outline-none transition focus:border-[#0F4C3A] focus:bg-white focus:ring-2 focus:ring-[#0F4C3A]/10 disabled:opacity-60"
             />
           </div>
 
           <div className="md:col-span-2">
             <label
               htmlFor="compact-days"
-              className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-slate-300"
+              className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#5C574E]"
             >
-              <Calendar className="h-3.5 w-3.5 text-indigo-400" />
-              Days
+              <Calendar className="h-3.5 w-3.5 text-[#0F4C3A]" />
+              Duration
             </label>
             <select
               id="compact-days"
               value={days}
               onChange={(e) => setDays(Number(e.target.value))}
               disabled={isGenerating}
-              className="w-full rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2.5 text-sm text-white outline-none transition focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20 disabled:opacity-60"
+              className="w-full rounded-xl border border-[#E6E0D4] bg-[#FAF9F6] px-3 py-2.5 text-sm font-medium text-[#1A1A1A] outline-none transition focus:border-[#0F4C3A] focus:bg-white focus:ring-2 focus:ring-[#0F4C3A]/10 disabled:opacity-60"
             >
               {[1, 2, 3, 4, 5, 6, 7].map((d) => (
-                <option key={d} value={d} className="bg-slate-900 text-white">
+                <option key={d} value={d}>
                   {d} {d === 1 ? "Day" : "Days"}
                 </option>
               ))}
@@ -144,9 +179,9 @@ export default function TripGeneratorForm({
           <div className="md:col-span-3">
             <label
               htmlFor="compact-budget"
-              className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-slate-300"
+              className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#5C574E]"
             >
-              <Wallet className="h-3.5 w-3.5 text-emerald-400" />
+              <Wallet className="h-3.5 w-3.5 text-[#0F4C3A]" />
               Budget
             </label>
             <input
@@ -154,9 +189,13 @@ export default function TripGeneratorForm({
               type="text"
               value={budget}
               onChange={(e) => setBudget(e.target.value)}
-              placeholder="Budget / Moderate / $1500"
+              placeholder={
+                currency === "INR"
+                  ? "Moderate or ₹25,000"
+                  : "Moderate or $1,500"
+              }
               disabled={isGenerating}
-              className="w-full rounded-xl border border-white/10 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none transition focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20 disabled:opacity-60"
+              className="w-full rounded-xl border border-[#E6E0D4] bg-[#FAF9F6] px-3.5 py-2.5 text-sm font-medium text-[#1A1A1A] placeholder:text-[#9A9387] outline-none transition focus:border-[#0F4C3A] focus:bg-white focus:ring-2 focus:ring-[#0F4C3A]/10 disabled:opacity-60"
             />
           </div>
 
@@ -164,12 +203,12 @@ export default function TripGeneratorForm({
             <motion.button
               type="submit"
               disabled={isGenerating}
-              whileHover={{ scale: isGenerating ? 1 : 1.015 }}
+              whileHover={{ scale: isGenerating ? 1 : 1.01 }}
               whileTap={{ scale: isGenerating ? 1 : 0.985 }}
-              className="relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-cyan-500/20 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-80"
+              className="relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-[#0F4C3A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#14614A] disabled:cursor-not-allowed disabled:opacity-80"
             >
               {isGenerating && (
-                <span className="animate-shimmer pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent" />
+                <span className="animate-shimmer pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent" />
               )}
               {isGenerating ? (
                 <>
@@ -179,36 +218,43 @@ export default function TripGeneratorForm({
               ) : (
                 <>
                   <Sparkles className="h-4 w-4" />
-                  <span>Generate Trip</span>
+                  <span>Plan Trip</span>
                 </>
               )}
             </motion.button>
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          {INTEREST_OPTIONS.map((interest) => {
-            const active = interests.includes(interest);
-            return (
-              <button
-                key={interest}
-                type="button"
-                onClick={() => toggleInterest(interest)}
-                disabled={isGenerating}
-                className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${
-                  active
-                    ? "border-cyan-400/50 bg-cyan-500/20 text-cyan-200"
-                    : "border-white/10 bg-white/5 text-slate-400 hover:border-white/20 hover:text-slate-200"
-                }`}
-              >
-                {interest}
-              </button>
-            );
-          })}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {INTEREST_OPTIONS.map((interest) => {
+              const active = interests.includes(interest);
+              return (
+                <button
+                  key={interest}
+                  type="button"
+                  onClick={() => toggleInterest(interest)}
+                  disabled={isGenerating}
+                  className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                    active
+                      ? "border-[#0F4C3A] bg-[#0F4C3A] text-white"
+                      : "border-[#E6E0D4] bg-[#FAF9F6] text-[#5C574E] hover:border-[#0F4C3A]/40 hover:text-[#1A1A1A]"
+                  }`}
+                >
+                  {interest}
+                </button>
+              );
+            })}
+          </div>
+          <CurrencyToggle
+            currency={currency}
+            onChange={onCurrencyChange}
+            disabled={isGenerating}
+          />
         </div>
 
         {validationError && (
-          <p className="mt-2 text-xs font-medium text-rose-400">
+          <p className="mt-2.5 text-xs font-medium text-[#C45C3E]">
             {validationError}
           </p>
         )}
@@ -219,184 +265,161 @@ export default function TripGeneratorForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="relative z-20 rounded-2xl border border-white/10 bg-slate-900/60 p-6 shadow-2xl shadow-black/40 backdrop-blur-2xl sm:p-8"
+      className="relative z-30 rounded-3xl border border-[#E6E0D4] bg-white/95 p-4 shadow-2xl shadow-[#1A1A1A]/15 backdrop-blur-xl sm:p-5"
     >
-      <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
-        <div className="absolute -top-24 right-0 h-56 w-56 rounded-full bg-cyan-500/10 blur-3xl" />
-        <div className="absolute -bottom-24 left-0 h-56 w-56 rounded-full bg-indigo-500/10 blur-3xl" />
-      </div>
-
-      <div className="relative space-y-6">
+      {/* Floating horizontal search bar */}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-center lg:gap-0 lg:divide-x lg:divide-[#E6E0D4]">
         {/* Destination */}
-        <div>
+        <div className="lg:col-span-4 lg:pr-4">
           <label
             htmlFor="hero-destination"
-            className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-200"
+            className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-[#6E685E]"
           >
-            <MapPin className="h-4 w-4 text-cyan-400" />
-            Where do you want to go?
+            <MapPin className="h-3.5 w-3.5 text-[#C45C3E]" />
+            Destination
           </label>
           <DestinationAutocomplete
             id="hero-destination"
             value={destination}
             onChange={setDestination}
-            placeholder="e.g., Kyoto, Japan or Santorini, Greece"
+            placeholder="Try Goa, Kyoto, or Jaipur"
             disabled={isGenerating}
-            inputClassName="w-full rounded-xl border border-white/10 bg-slate-950/75 px-4 py-3.5 text-base text-white placeholder:text-slate-500 outline-none transition focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20 disabled:opacity-60"
+            inputClassName="w-full rounded-xl bg-transparent py-1.5 text-base font-semibold text-[#1A1A1A] placeholder:font-normal placeholder:text-[#9A9387] outline-none disabled:opacity-60"
           />
-          <div className="mt-2.5 flex flex-wrap items-center gap-2">
-            <span className="text-xs text-slate-500">Try:</span>
-            {QUICK_DESTINATIONS.map((place) => (
-              <button
-                key={place}
-                type="button"
-                onClick={() => setDestination(place)}
-                disabled={isGenerating}
-                className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs text-slate-300 transition hover:border-cyan-400/40 hover:bg-cyan-500/10 hover:text-cyan-200 disabled:opacity-50"
-              >
-                {place}
-              </button>
-            ))}
-          </div>
         </div>
 
-        {/* Days + Budget */}
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div>
-            <span className="mb-2 flex items-center justify-between text-sm font-medium text-slate-200">
-              <span className="flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-indigo-400" />
-                Trip Duration
-              </span>
-              <span className="rounded-full bg-indigo-500/20 px-2.5 py-0.5 text-xs font-semibold text-indigo-200">
-                {days} {days === 1 ? "Day" : "Days"}
-              </span>
-            </span>
-            <div className="grid grid-cols-7 gap-1.5">
-              {[1, 2, 3, 4, 5, 6, 7].map((value) => {
-                const selected = days === value;
-                return (
-                  <motion.button
-                    key={value}
-                    type="button"
-                    whileHover={{ scale: 1.04 }}
-                    whileTap={{ scale: 0.94 }}
-                    onClick={() => setDays(value)}
-                    disabled={isGenerating}
-                    className={`rounded-xl border py-2.5 text-sm font-semibold transition ${
-                      selected
-                        ? "border-indigo-400/70 bg-gradient-to-b from-indigo-500/40 to-blue-500/30 text-white shadow-md shadow-indigo-500/20"
-                        : "border-white/10 bg-slate-950/60 text-slate-400 hover:border-white/20 hover:text-white"
-                    }`}
-                  >
-                    {value}
-                  </motion.button>
-                );
-              })}
-            </div>
-          </div>
+        {/* Days */}
+        <div className="lg:col-span-2 lg:px-4">
+          <label
+            htmlFor="hero-days"
+            className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-[#6E685E]"
+          >
+            <Calendar className="h-3.5 w-3.5 text-[#0F4C3A]" />
+            Duration
+          </label>
+          <select
+            id="hero-days"
+            value={days}
+            onChange={(e) => setDays(Number(e.target.value))}
+            disabled={isGenerating}
+            className="w-full cursor-pointer bg-transparent py-1.5 text-base font-semibold text-[#1A1A1A] outline-none disabled:opacity-60"
+          >
+            {[1, 2, 3, 4, 5, 6, 7].map((value) => (
+              <option key={value} value={value}>
+                {value} {value === 1 ? "Day" : "Days"}
+              </option>
+            ))}
+          </select>
+        </div>
 
-          <div>
-            <label
-              htmlFor="hero-budget"
-              className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-200"
-            >
-              <Wallet className="h-4 w-4 text-emerald-400" />
-              Budget Style or Amount
-            </label>
-            <div className="mb-2 flex gap-2">
-              {BUDGET_PRESETS.map((preset) => {
-                const active = budget === preset;
-                return (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setBudget(preset)}
-                    disabled={isGenerating}
-                    className={`flex-1 rounded-xl border py-2 text-xs font-semibold transition ${
-                      active
-                        ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-200"
-                        : "border-white/10 bg-slate-950/60 text-slate-400 hover:border-white/20 hover:text-white"
-                    }`}
-                  >
-                    {preset}
-                  </button>
-                );
-              })}
-            </div>
+        {/* Budget */}
+        <div className="lg:col-span-3 lg:px-4">
+          <label
+            htmlFor="hero-budget"
+            className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-[#6E685E]"
+          >
+            <Wallet className="h-3.5 w-3.5 text-[#0F4C3A]" />
+            Budget
+          </label>
+          <div className="flex items-center gap-1.5">
             <input
               id="hero-budget"
               type="text"
               value={budget}
               onChange={(e) => setBudget(e.target.value)}
-              placeholder="Or type a custom amount, e.g. $1,500"
+              placeholder={
+                currency === "INR"
+                  ? "Moderate or ₹25,000"
+                  : "Moderate or $1,500"
+              }
               disabled={isGenerating}
-              className="w-full rounded-xl border border-white/10 bg-slate-950/75 px-3.5 py-2 text-sm text-white placeholder:text-slate-500 outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20 disabled:opacity-60"
+              className="w-full bg-transparent py-1.5 text-base font-semibold text-[#1A1A1A] placeholder:font-normal placeholder:text-[#9A9387] outline-none disabled:opacity-60"
             />
           </div>
-        </div>
-
-        {/* Interests */}
-        <div>
-          <span className="mb-2.5 block text-sm font-medium text-slate-200">
-            Interests &amp; Vibe
-          </span>
-          <div className="flex flex-wrap gap-2">
-            {INTEREST_OPTIONS.map((interest) => {
-              const active = interests.includes(interest);
-              return (
-                <motion.button
-                  key={interest}
-                  type="button"
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
-                  onClick={() => toggleInterest(interest)}
-                  disabled={isGenerating}
-                  className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition ${
-                    active
-                      ? "border-cyan-400/60 bg-cyan-500/20 text-cyan-100 shadow-sm shadow-cyan-500/20"
-                      : "border-white/10 bg-white/[0.04] text-slate-400 hover:border-white/25 hover:text-slate-100"
-                  }`}
-                >
-                  {interest}
-                </motion.button>
-              );
-            })}
+          <div className="mt-0.5 flex gap-1">
+            {BUDGET_PRESETS.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => setBudget(preset)}
+                disabled={isGenerating}
+                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold transition ${
+                  budget === preset
+                    ? "bg-[#0F4C3A] text-white"
+                    : "bg-[#F3EFE7] text-[#5C574E] hover:bg-[#E6E0D4]"
+                }`}
+              >
+                {preset}
+              </button>
+            ))}
           </div>
         </div>
 
-        {validationError && (
-          <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-sm text-rose-200">
-            {validationError}
-          </p>
-        )}
-
-        {/* Submit */}
-        <motion.button
-          type="submit"
-          disabled={isGenerating}
-          whileHover={{ scale: isGenerating ? 1 : 1.01 }}
-          whileTap={{ scale: isGenerating ? 1 : 0.985 }}
-          className={`relative flex w-full items-center justify-center gap-2.5 overflow-hidden rounded-xl bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-500 px-6 py-4 text-base font-semibold text-white shadow-xl shadow-blue-500/25 transition hover:brightness-110 disabled:cursor-not-allowed ${
-            isGenerating ? "animate-pulse" : ""
-          }`}
-        >
-          {isGenerating && (
-            <span className="animate-shimmer pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent" />
-          )}
-          {isGenerating ? (
-            <>
-              <Loader2 className="h-5 w-5 animate-spin" />
-              <span>Building your personalized itinerary...</span>
-            </>
-          ) : (
-            <>
-              <Sparkles className="h-5 w-5" />
-              <span>Generate Trip</span>
-            </>
-          )}
-        </motion.button>
+        {/* Submit CTA */}
+        <div className="pt-1 lg:col-span-3 lg:pl-4 lg:pt-0">
+          <motion.button
+            type="submit"
+            disabled={isGenerating}
+            whileHover={{ scale: isGenerating ? 1 : 1.015 }}
+            whileTap={{ scale: isGenerating ? 1 : 0.985 }}
+            className="relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-2xl bg-[#0F4C3A] px-6 py-4 text-sm font-semibold text-white shadow-lg shadow-[#0F4C3A]/20 transition hover:bg-[#14614A] disabled:cursor-not-allowed disabled:opacity-85"
+          >
+            {isGenerating && (
+              <span className="animate-shimmer pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent" />
+            )}
+            {isGenerating ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>Curating Itinerary...</span>
+              </>
+            ) : (
+              <>
+                <span>Generate Trip</span>
+                <ArrowRight className="h-4 w-4" />
+              </>
+            )}
+          </motion.button>
+        </div>
       </div>
+
+      {/* Interests chip row + Currency toggle */}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#E6E0D4]/80 pt-3.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-semibold uppercase tracking-widest text-[#6E685E]">
+            Interests:
+          </span>
+          {INTEREST_OPTIONS.map((interest) => {
+            const active = interests.includes(interest);
+            return (
+              <button
+                key={interest}
+                type="button"
+                onClick={() => toggleInterest(interest)}
+                disabled={isGenerating}
+                className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                  active
+                    ? "border-[#0F4C3A] bg-[#ECF4F0] text-[#0F4C3A]"
+                    : "border-[#E6E0D4] bg-white text-[#5C574E] hover:border-[#0F4C3A]/40 hover:text-[#1A1A1A]"
+                }`}
+              >
+                {interest}
+              </button>
+            );
+          })}
+        </div>
+
+        <CurrencyToggle
+          currency={currency}
+          onChange={onCurrencyChange}
+          disabled={isGenerating}
+        />
+      </div>
+
+      {validationError && (
+        <p className="mt-3 rounded-xl bg-[#FBEEE9] px-3.5 py-2 text-xs font-medium text-[#C45C3E]">
+          {validationError}
+        </p>
+      )}
     </form>
   );
 }

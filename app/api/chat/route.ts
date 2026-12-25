@@ -1,7 +1,7 @@
 import { GoogleGenAI, type Content } from "@google/genai";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import type { ChatMessage, TripPlan } from "@/types/travel";
+import type { ChatMessage, CurrencyCode, TripPlan } from "@/types/travel";
 
 const MAX_HISTORY_MESSAGES = 20;
 
@@ -43,11 +43,19 @@ const chatRequestSchema = z.object({
   message: z.string().trim().min(1, "Message is required."),
   history: z.array(chatMessageSchema).optional().default([]),
   trip: tripPlanSchema.nullable().optional().default(null),
+  currency: z.enum(["INR", "USD"]).optional().default("INR"),
 });
 
-function buildSystemInstruction(trip: TripPlan | null): string {
-  const baseInstruction =
-    "You are a helpful, concise AI Travel Assistant. Give clear, practical, and friendly advice without unnecessary filler.";
+function buildSystemInstruction(
+  trip: TripPlan | null,
+  currency: CurrencyCode,
+): string {
+  const currencyRule =
+    currency === "INR"
+      ? "Quote all prices, meal swaps, and budget estimates in Indian Rupees (INR) using the ₹ symbol (e.g., ₹800, ₹2,500)."
+      : "Quote all prices, meal swaps, and budget estimates in US Dollars (USD) using the $ symbol (e.g., $15, $45).";
+
+  const baseInstruction = `You are a helpful, concise AI Travel Assistant. Give clear, practical, and friendly advice without unnecessary filler. ${currencyRule}`;
 
   if (!trip) {
     return `${baseInstruction} No specific trip itinerary is loaded yet, so answer general travel questions accurately and offer to tailor advice once the user generates a trip plan.`;
@@ -118,7 +126,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { message, history, trip } = requestResult.data;
+  const { message, history, trip, currency } = requestResult.data;
 
   try {
     const ai = new GoogleGenAI({ apiKey });
@@ -126,7 +134,7 @@ export async function POST(request: Request) {
       model: "gemini-3.5-flash-lite",
       contents: buildContents(history, message),
       config: {
-        systemInstruction: buildSystemInstruction(trip),
+        systemInstruction: buildSystemInstruction(trip, currency),
       },
     });
 

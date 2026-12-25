@@ -24,38 +24,38 @@ const TYPE_STYLES: Record<
   { color: string; bgClass: string; textClass: string; label: string }
 > = {
   attraction: {
-    color: "#2563eb",
-    bgClass: "bg-blue-100",
-    textClass: "text-blue-700",
+    color: "#2B5B84",
+    bgClass: "bg-[#EFF5FA]",
+    textClass: "text-[#2B5B84]",
     label: "Attraction",
   },
   restaurant: {
-    color: "#ea580c",
-    bgClass: "bg-orange-100",
-    textClass: "text-orange-700",
+    color: "#C45C3E",
+    bgClass: "bg-[#FBEEE9]",
+    textClass: "text-[#B34A2D]",
     label: "Restaurant",
   },
   hotel: {
-    color: "#7c3aed",
-    bgClass: "bg-purple-100",
-    textClass: "text-purple-700",
+    color: "#6D4C7D",
+    bgClass: "bg-[#F4EFF7]",
+    textClass: "text-[#6D4C7D]",
     label: "Hotel",
   },
   activity: {
-    color: "#16a34a",
-    bgClass: "bg-green-100",
-    textClass: "text-green-700",
+    color: "#0F4C3A",
+    bgClass: "bg-[#ECF4F0]",
+    textClass: "text-[#0F4C3A]",
     label: "Activity",
   },
 };
 
 const DAY_LINE_COLORS = [
-  "#2563eb",
-  "#0d9488",
-  "#7c3aed",
-  "#ea580c",
-  "#db2777",
-  "#4f46e5",
+  "#0F4C3A",
+  "#C45C3E",
+  "#2B5B84",
+  "#6D4C7D",
+  "#8F6B2E",
+  "#2E6F65",
 ];
 
 function isValidCoord(activity: Activity): boolean {
@@ -227,7 +227,7 @@ export default function TravelMap({
   }, [trip]);
 
   return (
-    <div className="relative h-full w-full min-h-[400px] overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+    <div className="relative h-full w-full min-h-[400px] overflow-hidden rounded-2xl border border-[#E6E0D4] bg-[#F3EFE7]">
       <MapContainer
         center={[20, 0]}
         zoom={2}

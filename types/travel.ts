@@ -1,5 +1,7 @@
 export type ActivityType = "attraction" | "restaurant" | "hotel" | "activity";
 
+export type CurrencyCode = "INR" | "USD";
+
 export interface Activity {
   name: string;
   description: string;
